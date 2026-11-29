@@ -101,11 +101,12 @@ public class FiguraWebSocketAdapter extends WebSocketAdapter {
     @Override
     public void onDisconnected(WebSocket websocket, WebSocketFrame serverCloseFrame, WebSocketFrame clientCloseFrame, boolean remote) throws Exception {
         super.onDisconnected(websocket, serverCloseFrame, clientCloseFrame, remote);
-        String reason = serverCloseFrame.getCloseReason();
-        if (reason == null)
-            reason = "Unknown!";
-        int code = serverCloseFrame.getCloseCode();
-        reason = reason.trim().isEmpty() ? ERROR_CODES.getOrDefault(code, "Unknown") : reason;
+
+        int code = serverCloseFrame == null ? 1006 : serverCloseFrame.getCloseCode();
+        String reason = serverCloseFrame == null ? null : serverCloseFrame.getCloseReason();
+        if (reason == null || reason.trim().isEmpty())
+            reason = ERROR_CODES.getOrDefault(code, "Unknown");
+
         FiguraMod.LOGGER.info("Closed connection: " + reason + ", Code: " + code + ", Remote: " + remote);
 
         handleClose(code, reason + (FiguraMod.debugModeEnabled() ? "\n\nCode: " + code + "\nRemote: " + remote : ""));

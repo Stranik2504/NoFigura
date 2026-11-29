@@ -1,5 +1,6 @@
 package org.figuramc.figura.backend2.websocket;
 
+import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
 import org.figuramc.figura.FiguraMod;
 import org.figuramc.figura.avatar.Avatar;
@@ -71,7 +72,7 @@ public class S2CMessageHandler {
 
     private static void event(ByteBuffer bytes) {
         UUID uuid = new UUID(bytes.getLong(), bytes.getLong());
-        AvatarManager.reloadAvatar(uuid);
+        Minecraft.getInstance().execute(() -> AvatarManager.reloadAvatar(uuid));
     }
 
     private static void toast(ByteBuffer bytes) {

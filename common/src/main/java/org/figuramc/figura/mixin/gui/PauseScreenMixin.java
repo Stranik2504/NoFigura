@@ -1,9 +1,11 @@
 package org.figuramc.figura.mixin.gui;
 
+import com.llamalad7.mixinextras.sugar.Local;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.layouts.GridLayout;
 import net.minecraft.client.gui.layouts.LayoutElement;
+import net.minecraft.client.gui.layouts.LinearLayout;
 import net.minecraft.client.gui.screens.PauseScreen;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
@@ -49,9 +51,12 @@ public class PauseScreenMixin extends Screen {
 
     @Inject(method = "createPauseMenu", at = @At("RETURN"))
     private void createPauseMenuButton(CallbackInfo ci) {
-        int x, y;
+        int x = 0, y = 0;
 
         int config = Configs.BUTTON_LOCATION.value;
+
+        if (config <= 0) return;
+
         switch (config) {
             case 1 -> { // top left
                 x = 4;
@@ -69,49 +74,61 @@ public class PauseScreenMixin extends Screen {
                 x = this.width - 68;
                 y = this.height - 24;
             }
-            default -> { // icon
-                x = lanButton == null ? this.width / 2 + 106 : lanButton.getX() + lanButton.getWidth() + 4;
-                y = lanButton == null ? this.height / 4 + 80 : lanButton.getY();
+        }
+
+        addRenderableWidget(new Button(x, y, 64, 20, FiguraText.of(), null, btn -> this.minecraft.gui.setScreen(new WardrobeScreen(this))) {
+            @Override
+            public void extractContents(GuiGraphicsExtractor gui, int mouseX, int mouseY, float delta) {
+                ChatFormatting color;
+                if (this.isHoveredOrFocused()) {
+                    color = ChatFormatting.AQUA;
+                } else if (AvatarManager.panic) {
+                    color = ChatFormatting.GRAY;
+                } else {
+                    color = ChatFormatting.WHITE;
+                }
+                setMessage(getMessage().copy().withStyle(color));
+
+                renderVanillaBackground(gui, mouseX, mouseY, delta);
+                super.extractContents(gui, mouseX, mouseY, delta);
             }
-        }
 
-        if (config > 0) { // button
-            addRenderableWidget(new Button(x, y, 64, 20, FiguraText.of(), null, btn -> this.minecraft.gui.setScreen(new WardrobeScreen(this))) {
-                @Override
-                public void extractContents(GuiGraphicsExtractor gui, int mouseX, int mouseY, float delta) {
-                    ChatFormatting color;
-                    if (this.isHoveredOrFocused()) {
-                        color = ChatFormatting.AQUA;
-                    } else if (AvatarManager.panic) {
-                        color = ChatFormatting.GRAY;
-                    } else {
-                        color = ChatFormatting.WHITE;
+            @Override
+            protected void renderDefaultTexture(GuiGraphicsExtractor gui, float delta) {}
+        });
+    }
+
+    @Inject(
+        method = "createPauseMenu",
+        at = @At(
+            value = "INVOKE",
+            target = "Lnet/minecraft/client/gui/layouts/GridLayout$RowHelper;addChild(Lnet/minecraft/client/gui/layouts/LayoutElement;)Lnet/minecraft/client/gui/layouts/LayoutElement;",
+            ordinal = 3,
+            shift = At.Shift.BEFORE
+        )
+    )  // icon
+    private void createPauseMenuButton(CallbackInfo ci, @Local LinearLayout iconButtonRow) {
+        int config = Configs.BUTTON_LOCATION.value;
+
+        if (config >= 1 && config <= 4) return;
+
+        iconButtonRow.addChild(
+                new Button(0, 0, 20, 20, 0, 0, 20, FiguraIdentifier.of("textures/gui/icon.png"), 60, 20, null, btn -> this.minecraft.gui.setScreen(new WardrobeScreen(this))) {
+                    @Override
+                    public void extractContents(GuiGraphicsExtractor gui, int mouseX, int mouseY, float delta) {
+                        renderVanillaBackground(gui, mouseX, mouseY, delta);
+                        super.extractContents(gui, mouseX, mouseY, delta);
                     }
-                    setMessage(getMessage().copy().withStyle(color));
 
-                    renderVanillaBackground(gui, mouseX, mouseY, delta);
-                    super.extractContents(gui, mouseX, mouseY, delta);
-                }
+                    @Override
+                    protected int getU() {
+                        int u = super.getU();
 
-                @Override
-                protected void renderDefaultTexture(GuiGraphicsExtractor gui, float delta) {}
-            });
-        } else { // icon
-            addRenderableWidget(new Button(x, y, 20, 20, 0, 0, 20, FIGURA_ICON, 60, 20, null, btn -> this.minecraft.gui.setScreen(new WardrobeScreen(this))) {
-                @Override
-                public void extractContents(GuiGraphicsExtractor gui, int mouseX, int mouseY, float delta) {
-                    renderVanillaBackground(gui, mouseX, mouseY, delta);
-                    super.extractContents(gui, mouseX, mouseY, delta);
-                }
+                        if (u == 1 && AvatarManager.panic)
+                            return 0;
 
-                @Override
-                protected int getU() {
-                    int u = super.getU();
-                    if (u == 1 && AvatarManager.panic)
-                        return 0;
-                    return u;
-                }
-            });
-        }
+                        return u;
+                    }
+                });
     }
 }
