@@ -30,6 +30,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentLinkedQueue;
 
@@ -91,9 +92,9 @@ public abstract class FiguraRenderer {
 
         // src files
         for (String key : src.keySet()) {
-            byte[] bytes = src.getByteArray(key).get();
-            if (bytes.length > 0) {
-                textures.put(key, new FiguraTexture(avatar, key, bytes));
+            Optional<byte[]> maybeBytes = src.getByteArray(key);
+            if (maybeBytes.isPresent() && maybeBytes.get().length > 0) {
+                textures.put(key, new FiguraTexture(avatar, key, maybeBytes.get()));
             } else {
                 ListTag size = src.getListOrEmpty(key);
                 textures.put(key, new FiguraTexture(avatar, key, size.getIntOr(0, 0), size.getIntOr(1, 0)));
