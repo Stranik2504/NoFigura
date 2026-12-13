@@ -514,21 +514,26 @@ public class HostAPI {
         int width = renderTarget.width;
         int height = renderTarget.height;
         NativeImage nativeImage = new NativeImage(width, height, false);
+        FiguraTexture registered = owner.luaRuntime.texture.register(name, nativeImage, true);
         GpuBuffer gpuBuffer = RenderSystem.getDevice()
                 .createBuffer(() -> "Figura Screenshot buffer", 9, (long) width * height * gpuTexture.getFormat().blockSize());
-        RenderSystem.getDevice().createCommandEncoder().copyTextureToBuffer(gpuTexture, gpuBuffer, 0, () -> {
+        RenderSystem.getDevice().createCommandEncoder().copyTextureToBuffer(gpuTexture, gpuBuffer, 0, 0);
+        RenderSystem.queueFencedTask(() -> {
             try (GpuBufferSlice.MappedView readView = gpuBuffer.map(true, false)) {
-                for (int k = 0; k < height; k++) {
-                    for (int l = 0; l < width; l++) {
-                        int m = readView.data().getInt((l + k * width) * gpuTexture.getFormat().blockSize());
-                        nativeImage.setPixelABGR(l, height - k - 1, m | 0xFF000000);
+                if (registered == null || !registered.isClosed()) {
+                    for (int k = 0; k < height; k++) {
+                        for (int l = 0; l < width; l++) {
+                            int m = readView.data().getInt((l + k * width) * gpuTexture.getFormat().blockSize());
+                            nativeImage.setPixelABGR(l, height - k - 1, m | 0xFF000000);
+                        }
                     }
+                    if (registered != null)
+                        registered.update();
                 }
-
             }
             gpuBuffer.close();
-        }, 0);
-        return owner.luaRuntime.texture.register(name, nativeImage, true);
+        });
+        return registered;
     }
 
     @LuaWhitelist

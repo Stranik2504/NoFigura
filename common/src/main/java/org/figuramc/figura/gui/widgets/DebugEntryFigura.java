@@ -1,8 +1,11 @@
 package org.figuramc.figura.gui.widgets;
 
 import net.minecraft.ChatFormatting;
+import net.minecraft.client.core.registries.ClientRegistries;
+import net.minecraft.client.gui.components.debug.DebugGroup;
 import net.minecraft.client.gui.components.debug.DebugScreenDisplayer;
 import net.minecraft.client.gui.components.debug.DebugScreenEntry;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.chunk.LevelChunk;
 import org.figuramc.figura.FiguraMod;
@@ -10,19 +13,26 @@ import org.figuramc.figura.avatar.Avatar;
 import org.figuramc.figura.avatar.AvatarManager;
 import org.figuramc.figura.backend2.NetworkStuff;
 import org.figuramc.figura.config.Configs;
+import org.figuramc.figura.utils.FiguraIdentifier;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
 
 public class DebugEntryFigura implements DebugScreenEntry {
+    public static final ResourceKey<DebugScreenEntry> KEY = ResourceKey.create(
+            ClientRegistries.DEBUG_SCREEN_ENTRY,
+            FiguraIdentifier.of("figura_debug_info")
+    );
+    private static final DebugGroup GROUP = DebugGroup.Builder.titled(FiguraMod.MOD_NAME)
+            .withAccentColor(0x55FFFF)
+            .build();
+
     @Override
     public void display(DebugScreenDisplayer debugScreenDisplayer, @Nullable Level level, @Nullable LevelChunk levelChunk, @Nullable LevelChunk levelChunk2) {
         if (AvatarManager.panic || !Configs.RENDER_STATS.value) return;
         List<String> lines = new ArrayList<>();
-        int i = 0;
 
-        lines.add(ChatFormatting.AQUA + "[" + FiguraMod.MOD_NAME + "]" + ChatFormatting.RESET);
         lines.add("Version: " + FiguraMod.VERSION);
 
         Avatar avatar = AvatarManager.getAvatarForPlayer(FiguraMod.getLocalPlayerUUID());
@@ -42,11 +52,7 @@ public class DebugEntryFigura implements DebugScreenEntry {
         }
         lines.add(String.format("Pings per second: ↑%d, ↓%d", NetworkStuff.pingsSent, NetworkStuff.pingsReceived));
 
-        lines.add("");
-
-        for (String line : lines) {
-            debugScreenDisplayer.addLine(line);
-        }
+        debugScreenDisplayer.addToGroup(GROUP, lines);
     }
 
     @Override

@@ -68,11 +68,11 @@ public abstract class AbstractAvatarWidget extends AbstractContainerElement impl
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor gui, int mouseX, int mouseY, float delta) {
+    public void extractRenderState(GuiGraphicsExtractor gui) {
         if (!isVisible() || !this.button.isVisible())
             return;
 
-        super.extractRenderState(gui, mouseX, mouseY, delta);
+        super.extractRenderState(gui);
 
         if (favourite) {
             Font font = Minecraft.getInstance().font;
@@ -82,6 +82,8 @@ public abstract class AbstractAvatarWidget extends AbstractContainerElement impl
 
             gui.text(font, FAVOURITE, x, y, UIHelper.adjustColor(0xFFFFFF), false);
 
+            int mouseX = gui.mouseX();
+            int mouseY = gui.mouseY();
             if (mouseX >= x && mouseX < x + width && mouseY >= y && mouseY < y + font.lineHeight)
                 UIHelper.setTooltip(FiguraText.of("gui.favorited").append(" ").append(FAVOURITE));
         }

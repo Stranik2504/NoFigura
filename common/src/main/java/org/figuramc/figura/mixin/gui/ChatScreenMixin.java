@@ -32,7 +32,7 @@ public class ChatScreenMixin {
     }
 
     @Inject(at = @At("HEAD"), method = "extractRenderState")
-    private void render(GuiGraphicsExtractor graphics, int i, int j, float f, CallbackInfo ci) {
+    private void render(GuiGraphicsExtractor graphics, CallbackInfo ci) {
         Avatar avatar = AvatarManager.getAvatarForPlayer(FiguraMod.getLocalPlayerUUID());
         if (avatar == null || avatar.luaRuntime == null)
             return;

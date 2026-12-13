@@ -87,11 +87,6 @@ public class ConstantColorVertexConsumer implements VertexConsumer {
     }
 
     @Override
-    public void putBlockBakedQuad(float x, float y, float z, BakedQuad quad, QuadInstance instance) {
-        delegate.putBlockBakedQuad(x, y, z, quad, instance);
-    }
-
-    @Override
     public void putBakedQuad(PoseStack.Pose pose, BakedQuad quad, QuadInstance instance) {
         delegate.putBakedQuad(pose, quad, instance);
     }

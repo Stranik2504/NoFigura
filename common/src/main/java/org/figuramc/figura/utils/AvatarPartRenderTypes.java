@@ -1,7 +1,7 @@
 package org.figuramc.figura.utils;
 
-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.renderer.pipeline.RenderPipelines;
+import net.minecraft.client.renderer.pipeline.variant.EntityRenderPipelineVariant;
 import net.minecraft.client.renderer.rendertype.RenderSetup;
 import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.resources.Identifier;
@@ -85,23 +85,25 @@ public final class AvatarPartRenderTypes {
     }
 
     private static RenderType createFlatCutout(Identifier texture) {
-        return createFlat("figura_flat_cutout", RenderPipelines.ENTITY_CUTOUT, texture, false);
+        return createFlat("figura_flat_cutout", EntityRenderPipelineVariant.CUTOUT, texture, false);
     }
 
     private static RenderType createFlatCutoutCull(Identifier texture) {
-        return createFlat("figura_flat_cutout_cull", RenderPipelines.ENTITY_CUTOUT_CULL, texture, false);
+        return createFlat("figura_flat_cutout_cull", EntityRenderPipelineVariant.CUTOUT_CULL, texture, false);
     }
 
     private static RenderType createFlatTranslucent(Identifier texture) {
-        return createFlat("figura_flat_translucent", RenderPipelines.ENTITY_TRANSLUCENT, texture, true);
+        return createFlat("figura_flat_translucent", EntityRenderPipelineVariant.TRANSLUCENT, texture, true);
     }
 
     private static RenderType createFlatTranslucentCull(Identifier texture) {
-        return createFlat("figura_flat_translucent_cull", RenderPipelines.ENTITY_TRANSLUCENT_CULL, texture, true);
+        return createFlat("figura_flat_translucent_cull", EntityRenderPipelineVariant.TRANSLUCENT_CULL, texture, true);
     }
 
-    private static RenderType createFlat(String name, RenderPipeline base, Identifier texture, boolean sort) {
-        var builder = RenderSetup.builder(WorldRenderPipelines.withoutPerFaceLighting(base))
+    private static RenderType createFlat(String name, EntityRenderPipelineVariant variant, Identifier texture, boolean sort) {
+        var builder = (sort
+                ? RenderSetup.builder(stage -> WorldRenderPipelines.withoutPerFaceLighting(RenderPipelines.entity(new RenderPipelines.EntityParameters(variant, stage))))
+                : RenderSetup.nonOitBuilder(WorldRenderPipelines.withoutPerFaceLighting(RenderPipelines.entity(new RenderPipelines.EntityParameters(variant, null)))))
                 .withTexture("Sampler0", texture)
                 .useLightmap()
                 .useOverlay()
@@ -110,7 +112,6 @@ public final class AvatarPartRenderTypes {
 
         if (sort) {
             builder.sortOnUpload();
-            setOit(builder, base);
         }
 
         RenderType type = RenderType.create(name, builder.createRenderSetup());
@@ -119,23 +120,25 @@ public final class AvatarPartRenderTypes {
     }
 
     private static RenderType createCutout(Identifier texture) {
-        return create("figura_fullbright_cutout", RenderPipelines.ENTITY_CUTOUT, texture, false);
+        return create("figura_fullbright_cutout", EntityRenderPipelineVariant.CUTOUT, texture, false);
     }
 
     private static RenderType createCutoutCull(Identifier texture) {
-        return create("figura_fullbright_cutout_cull", RenderPipelines.ENTITY_CUTOUT_CULL, texture, false);
+        return create("figura_fullbright_cutout_cull", EntityRenderPipelineVariant.CUTOUT_CULL, texture, false);
     }
 
     private static RenderType createTranslucent(Identifier texture) {
-        return create("figura_fullbright_translucent", RenderPipelines.ENTITY_TRANSLUCENT, texture, true);
+        return create("figura_fullbright_translucent", EntityRenderPipelineVariant.TRANSLUCENT, texture, true);
     }
 
     private static RenderType createTranslucentCull(Identifier texture) {
-        return create("figura_fullbright_translucent_cull", RenderPipelines.ENTITY_TRANSLUCENT_CULL, texture, true);
+        return create("figura_fullbright_translucent_cull", EntityRenderPipelineVariant.TRANSLUCENT_CULL, texture, true);
     }
 
-    private static RenderType create(String name, RenderPipeline base, Identifier texture, boolean sort) {
-        var builder = RenderSetup.builder(WorldRenderPipelines.unlit(base))
+    private static RenderType create(String name, EntityRenderPipelineVariant variant, Identifier texture, boolean sort) {
+        var builder = (sort
+                ? RenderSetup.builder(stage -> WorldRenderPipelines.unlit(RenderPipelines.entity(new RenderPipelines.EntityParameters(variant, stage))))
+                : RenderSetup.nonOitBuilder(WorldRenderPipelines.unlit(RenderPipelines.entity(new RenderPipelines.EntityParameters(variant, null)))))
                 .withTexture("Sampler0", texture)
                 .useLightmap()
                 .useOverlay()
@@ -146,11 +149,5 @@ public final class AvatarPartRenderTypes {
         RenderType type = RenderType.create(name, builder.createRenderSetup());
         VARIANTS.add(type);
         return type;
-    }
-
-    private static void setOit(RenderSetup.RenderSetupBuilder builder, RenderPipeline base) {
-        builder.setOitPipelines(base == RenderPipelines.ENTITY_TRANSLUCENT_CULL
-                ? RenderPipelines.OIT_ENTITY_CULL
-                : RenderPipelines.OIT_ENTITY);
     }
 }

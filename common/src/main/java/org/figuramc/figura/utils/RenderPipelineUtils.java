@@ -1,7 +1,8 @@
 package org.figuramc.figura.utils;
 
-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
-import net.minecraft.client.renderer.RenderPipelines;
+import com.mojang.blaze3d.pipeline.RenderPipeline;
+import com.mojang.renderpearl.api.pipeline.ShaderType;
+import net.minecraft.resources.Identifier;
 
 /**
   * Structural pipeline classification helpers.
@@ -14,6 +15,8 @@ import net.minecraft.client.renderer.RenderPipelines;
   */
 public final class RenderPipelineUtils {
 
+    private static final Identifier BEACON_BEAM_SHADER = Identifier.withDefaultNamespace("core/rendertype_beacon_beam");
+
     private RenderPipelineUtils() {
     }
 
@@ -22,9 +25,8 @@ public final class RenderPipelineUtils {
             return false;
 
         // Beacon-beam pipelines use their own shader program and do not carry the
-        // entity EMISSIVE define; identify them by the vanilla pipeline identity.
-        if (pipeline == RenderPipelines.BEACON_BEAM_OPAQUE
-            || pipeline == RenderPipelines.BEACON_BEAM_TRANSLUCENT)
+        // entity EMISSIVE define; identify them by their fragment shader.
+        if (BEACON_BEAM_SHADER.equals(pipeline.getShaders().get(ShaderType.FRAGMENT)))
             return true;
 
         for (String flag : pipeline.getShaderDefines().flags()) {

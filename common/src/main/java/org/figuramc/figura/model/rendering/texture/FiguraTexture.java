@@ -1,18 +1,14 @@
 package org.figuramc.figura.model.rendering.texture;
 
 import com.mojang.blaze3d.platform.NativeImage;
-import com.mojang.renderpearl.api.device.GpuDevice;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.renderpearl.api.textures.AddressMode;
 import com.mojang.renderpearl.api.textures.FilterMode;
-import com.mojang.renderpearl.api.GpuFormat;
+import com.mojang.renderpearl.api.textures.GpuSampler;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.texture.MipmapStrategy;
-import net.minecraft.client.renderer.texture.SimpleTexture;
-import net.minecraft.client.renderer.texture.TextureContents;
-import net.minecraft.client.resources.metadata.texture.TextureMetadataSection;
+import net.minecraft.client.renderer.texture.ExternalTextureProvider;
+import net.minecraft.client.renderer.texture.TextureResources;
 import net.minecraft.resources.Identifier;
-import net.minecraft.server.packs.resources.ResourceManager;
 import org.figuramc.figura.FiguraMod;
 import org.figuramc.figura.avatar.Avatar;
 import org.figuramc.figura.ducks.NativeImageExtension;
@@ -25,11 +21,9 @@ import org.figuramc.figura.math.matrix.FiguraMat4;
 import org.figuramc.figura.math.vector.FiguraVec2;
 import org.figuramc.figura.math.vector.FiguraVec3;
 import org.figuramc.figura.math.vector.FiguraVec4;
-import org.figuramc.figura.mixin.render.TextureManagerAccessor;
 import org.figuramc.figura.utils.ColorUtils;
 import org.figuramc.figura.utils.FiguraIdentifier;
 import org.figuramc.figura.utils.LuaUtils;
-import org.jetbrains.annotations.NotNull;
 import org.luaj.vm2.LuaError;
 import org.luaj.vm2.LuaFunction;
 import org.luaj.vm2.LuaValue;
@@ -46,11 +40,13 @@ import java.util.UUID;
         name = "Texture",
         value = "texture"
 )
-public class FiguraTexture extends SimpleTexture {
+public class FiguraTexture implements AutoCloseable {
 
     /**
      * The ID of the texture, used to register to Minecraft.
      */
+    private final Identifier location;
+    private TextureResources textureResources;
     private boolean registered = false;
     private boolean dirty = true;
     private boolean modified = false;
@@ -65,7 +61,7 @@ public class FiguraTexture extends SimpleTexture {
     private boolean isClosed = false;
 
     public FiguraTexture(Avatar owner, String name, byte[] data) {
-        super(FiguraIdentifier.of("avatar_tex/" + owner.owner + "/" + UUID.randomUUID()));
+        this.location = FiguraIdentifier.of("avatar_tex/" + owner.owner + "/" + UUID.randomUUID());
 
         // Read image from wrapper
         NativeImage image;
@@ -85,27 +81,21 @@ public class FiguraTexture extends SimpleTexture {
     }
 
     public FiguraTexture(Avatar owner, String name, int width, int height) {
-        super(FiguraIdentifier.of("avatar_tex/" + owner.owner + "/" + UUID.randomUUID()));
+        this.location = FiguraIdentifier.of("avatar_tex/" + owner.owner + "/" + UUID.randomUUID());
         this.nativeImageTexture = new NativeImage(width, height, true);
         this.name = name;
         this.owner = owner;
     }
 
     public FiguraTexture(Avatar owner, String name, NativeImage image) {
-        super(FiguraIdentifier.of("avatar_tex/" + owner.owner + "/custom/" + UUID.randomUUID()));
+        this.location = FiguraIdentifier.of("avatar_tex/" + owner.owner + "/custom/" + UUID.randomUUID());
         this.nativeImageTexture = image;
         this.name = name;
         this.owner = owner;
     }
 
-    @Override
-    public @NotNull TextureContents loadContents(ResourceManager resourceManager) throws IOException {
-        return new TextureContents(copy(), new TextureMetadataSection(false, false, MipmapStrategy.AUTO, 0));
-    }
-
-    @Override
-    public void apply(TextureContents textureContents) {
-        uploadIfDirty(false, false);
+    public boolean isClosed() {
+        return isClosed;
     }
 
     public void closeFromRenderThread() {
@@ -124,41 +114,50 @@ public class FiguraTexture extends SimpleTexture {
             nativeImageTexture.close();
         if (backup != null)
             backup.close();
-
-        super.close();
+        if (textureResources != null) {
+            textureResources.close();
+            textureResources = null;
+        }
     }
 
     public void unload() {
         if (registered) {
-            ((TextureManagerAccessor) Minecraft.getInstance().getTextureManager()).getByPath().remove(this.getLocation());
+            Minecraft.getInstance().getTextureManager().release(this.location);
+            registered = false;
         }
         this.close();
     }
 
     public void uploadIfDirty(boolean clamp, boolean blur) {
-        if (!registered) {
-            Minecraft.getInstance().getTextureManager().register(this.getLocation(), this);
-            registered = true;
-        }
-
         if (dirty && !isClosed && nativeImageTexture != null) {
             dirty = false;
 
             AddressMode addressMode = clamp ? AddressMode.CLAMP_TO_EDGE : AddressMode.REPEAT;
             FilterMode filterMode = blur ? FilterMode.LINEAR : FilterMode.NEAREST;
-            this.sampler = RenderSystem.getSamplerCache().getSampler(addressMode, addressMode, filterMode, filterMode, false);
+            GpuSampler sampler = RenderSystem.getSamplerCache().getSampler(addressMode, addressMode, filterMode, filterMode, false);
 
-            this.doLoad(nativeImageTexture);
+            if (this.textureResources != null
+                    && this.textureResources.sampler() == sampler
+                    && this.textureResources.texture().getWidth(0) == nativeImageTexture.getWidth()
+                    && this.textureResources.texture().getHeight(0) == nativeImageTexture.getHeight()) {
+                nativeImageTexture.writeToGpuTexture(RenderSystem.getDevice().createCommandEncoder(), this.textureResources.texture());
+                if (!registered) {
+                    Minecraft.getInstance().getTextureManager().registerProvider(this.location, new ExternalTextureProvider(this.textureResources));
+                    registered = true;
+                }
+            } else {
+                TextureResources old = this.textureResources;
+                this.textureResources = TextureResources.from2dImage(this.location::toString, nativeImageTexture, sampler);
+                Minecraft.getInstance().getTextureManager().registerProvider(this.location, new ExternalTextureProvider(this.textureResources));
+                registered = true;
+                if (old != null) {
+                    old.close();
+                }
+            }
+        } else if (!registered && !isClosed && this.textureResources != null) {
+            Minecraft.getInstance().getTextureManager().registerProvider(this.location, new ExternalTextureProvider(this.textureResources));
+            registered = true;
         }
-    }
-
-    @Override
-    protected void doLoad(NativeImage nativeImage) {
-        GpuDevice gpuDevice = RenderSystem.getDevice();
-
-        this.texture = gpuDevice.createTexture(this.resourceId()::toString, 5, GpuFormat.RGBA8_UNORM, nativeImage.getWidth(), nativeImage.getHeight(), 1, 1);
-        this.textureView = gpuDevice.createTextureView(this.texture);
-        gpuDevice.createCommandEncoder().writeToTexture(this.texture, nativeImage);
     }
 
     public void writeTexture(Path dest) throws IOException {
@@ -187,7 +186,7 @@ public class FiguraTexture extends SimpleTexture {
     }
 
     public Identifier getLocation() {
-        return this.resourceId();
+        return this.location;
     }
 
 

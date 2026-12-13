@@ -43,7 +43,7 @@ public class KeyMappingMixin {
         return pressed && !FiguraKeybind.overridesKey(avatar.luaRuntime.keybinds.keyBindings, this.key);
     }
 
-    @Inject(method = "matches", at = @At("HEAD"), cancellable = true)
+    @Inject(method = "matches(Lnet/minecraft/client/input/KeyEvent;)Z", at = @At("HEAD"), cancellable = true)
     private void matches(KeyEvent keyEvent, CallbackInfoReturnable<Boolean> cir) {
         if (FiguraMod.processingKeybind)
             cir.setReturnValue(false);

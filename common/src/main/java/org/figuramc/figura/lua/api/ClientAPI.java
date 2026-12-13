@@ -10,8 +10,10 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.MouseHandler;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.Hud;
+import net.minecraft.client.gui.components.debug.DebugFact;
 import net.minecraft.client.multiplayer.PlayerInfo;
 import net.minecraft.client.multiplayer.ServerData;
+import net.minecraft.client.renderer.extract.LevelExtractor;
 import net.minecraft.client.resources.model.sprite.AtlasManager;
 import net.minecraft.client.server.IntegratedServer;
 import net.minecraft.core.Registry;
@@ -162,18 +164,31 @@ public class ClientAPI {
 
     @LuaWhitelist
     @LuaMethodDoc("client.get_chunk_statistics")
-    public static String getChunkStatistics() { return Minecraft.getInstance().levelExtractor.sectionStatistics(); }
+    public static String getChunkStatistics() {
+        StringBuilder sb = new StringBuilder();
+        Minecraft.getInstance().levelExtractor.sectionStatistics((label, consumer) -> {
+            if (!sb.isEmpty())
+                sb.append(", ");
+            DebugFact fact = new DebugFact();
+            consumer.accept(fact);
+            sb.append(label).append(": ").append(fact.result().getString());
+        });
+        return sb.toString();
+    }
 
     @LuaWhitelist
     @LuaMethodDoc("client.get_entity_statistics")
     public static String getEntityStatistics() {
-        return Minecraft.getInstance().levelExtractor.entityStatistics();
+        LevelExtractor extractor = Minecraft.getInstance().levelExtractor;
+        return "E: " + extractor.getRenderedEntityCount() + "/" + extractor.getTotalEntityCount();
     }
 
     @LuaWhitelist
     @LuaMethodDoc("client.get_sound_statistics")
     public static String getSoundStatistics() {
-        return Minecraft.getInstance().getSoundManager().getChannelDebugString();
+        DebugFact fact = new DebugFact();
+        Minecraft.getInstance().getSoundManager().fillChannelDebug(fact);
+        return fact.result().getString();
     }
 
     @LuaWhitelist
@@ -261,7 +276,7 @@ public class ClientAPI {
     @LuaMethodDoc("client.get_mouse_pos")
     public static FiguraVec2 getMousePos() {
         MouseHandler mouse = Minecraft.getInstance().mouseHandler;
-        return FiguraVec2.of(mouse.xpos(), mouse.ypos());
+        return FiguraVec2.of(mouse.xpos, mouse.ypos);
     }
 
     @LuaWhitelist

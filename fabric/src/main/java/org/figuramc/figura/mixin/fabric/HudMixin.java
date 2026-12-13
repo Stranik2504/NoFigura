@@ -28,12 +28,12 @@ public abstract class HudMixin {
     private FiguraVec2 crosshairOffset;
 
     @Inject(at = @At("HEAD"), method = "extractRenderState", cancellable = true)
-    private void onRender(GuiGraphicsExtractor graphics, DeltaTracker deltaTracker, CallbackInfo ci) {
-        FiguraGui.onRender(graphics, deltaTracker.getGameTimeDeltaPartialTick(false), ci, false);
+    private void onRender(GuiGraphicsExtractor graphics, CallbackInfo ci) {
+        FiguraGui.onRender(graphics, this.minecraft.getDeltaTracker().getGameTimeDeltaPartialTick(false), ci, false);
     }
 
     @Inject(at = @At("HEAD"), method = "extractCrosshair", cancellable = true)
-    private void renderCrosshair(GuiGraphicsExtractor graphics, DeltaTracker deltaTracker, CallbackInfo ci) {
+    private void renderCrosshair(GuiGraphicsExtractor graphics, CallbackInfo ci) {
         crosshairOffset = null;
 
         if (ActionWheel.isEnabled()) {
@@ -55,30 +55,30 @@ public abstract class HudMixin {
         crosshairOffset = renderer.crosshairOffset;
     }
 
-    @Inject(at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;blitSprite(Lcom/mojang/renderpearl/api/pipeline/RenderPipeline;Lnet/minecraft/resources/Identifier;IIII)V"), method = "extractCrosshair")
-    private void blitRenderCrosshair(GuiGraphicsExtractor graphics, DeltaTracker deltaTracker, CallbackInfo ci) {
+    @Inject(at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;blitSprite(Lnet/minecraft/client/gui/GuiPipeline;Lnet/minecraft/resources/Identifier;IIII)V"), method = "extractCrosshair")
+    private void blitRenderCrosshair(GuiGraphicsExtractor graphics, CallbackInfo ci) {
         if (crosshairOffset != null) {
             graphics.pose().pushMatrix();
             graphics.pose().translate((float) crosshairOffset.x, (float) crosshairOffset.y);
         }
     }
 
-    @Inject(at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;blitSprite(Lcom/mojang/renderpearl/api/pipeline/RenderPipeline;Lnet/minecraft/resources/Identifier;IIII)V", shift = At.Shift.AFTER), method = "extractCrosshair")
-    private void afterBlitRenderCrosshair(GuiGraphicsExtractor graphics, DeltaTracker deltaTracker, CallbackInfo ci) {
+    @Inject(at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;blitSprite(Lnet/minecraft/client/gui/GuiPipeline;Lnet/minecraft/resources/Identifier;IIII)V", shift = At.Shift.AFTER), method = "extractCrosshair")
+    private void afterBlitRenderCrosshair(GuiGraphicsExtractor graphics, CallbackInfo ci) {
         if (crosshairOffset != null)
             graphics.pose().popMatrix();
     }
 
-    @Inject(at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;blitSprite(Lcom/mojang/renderpearl/api/pipeline/RenderPipeline;Lnet/minecraft/resources/Identifier;IIIIIIII)V"), method = "extractCrosshair")
-    private void blitRenderCrosshairSliced(GuiGraphicsExtractor graphics, DeltaTracker deltaTracker, CallbackInfo ci) {
+    @Inject(at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;blitSprite(Lnet/minecraft/client/gui/GuiPipeline;Lnet/minecraft/resources/Identifier;IIIIIIII)V"), method = "extractCrosshair")
+    private void blitRenderCrosshairSliced(GuiGraphicsExtractor graphics, CallbackInfo ci) {
         if (crosshairOffset != null) {
             graphics.pose().pushMatrix();
             graphics.pose().translate((float) crosshairOffset.x, (float) crosshairOffset.y);
         }
     }
 
-    @Inject(at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;blitSprite(Lcom/mojang/renderpearl/api/pipeline/RenderPipeline;Lnet/minecraft/resources/Identifier;IIIIIIII)V", shift = At.Shift.AFTER), method = "extractCrosshair")
-    private void afterBlitRenderCrosshairSliced(GuiGraphicsExtractor graphics, DeltaTracker deltaTracker, CallbackInfo ci) {
+    @Inject(at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;blitSprite(Lnet/minecraft/client/gui/GuiPipeline;Lnet/minecraft/resources/Identifier;IIIIIIII)V", shift = At.Shift.AFTER), method = "extractCrosshair")
+    private void afterBlitRenderCrosshairSliced(GuiGraphicsExtractor graphics, CallbackInfo ci) {
         if (crosshairOffset != null)
             graphics.pose().popMatrix();
     }

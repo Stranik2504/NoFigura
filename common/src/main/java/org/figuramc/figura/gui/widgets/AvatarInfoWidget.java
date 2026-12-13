@@ -77,8 +77,11 @@ public class AvatarInfoWidget implements FiguraWidget, FiguraTickable, GuiEventL
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor gui, int mouseX, int mouseY, float delta) {
+    public void extractRenderState(GuiGraphicsExtractor gui) {
         if (!visible) return;
+
+        int mouseX = gui.mouseX();
+        int mouseY = gui.mouseY();
 
         // prepare vars
         int x = this.x + width / 2;

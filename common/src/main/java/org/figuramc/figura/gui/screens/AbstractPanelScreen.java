@@ -80,13 +80,22 @@ public abstract class AbstractPanelScreen extends Screen {
         return ((ScreenAccessor) this).getRenderables();
     }
 
+    protected <T extends Renderable> T addRenderableOnly(T renderable) {
+        this.renderables().add(renderable);
+        return renderable;
+    }
+
     @Override
-    public void extractRenderState(GuiGraphicsExtractor gui, int mouseX, int mouseY, float delta) {
+    public void extractRenderState(GuiGraphicsExtractor gui) {
+        int mouseX = gui.mouseX();
+        int mouseY = gui.mouseY();
+        float delta = gui.partialTicks();
+
         // render background
         this.renderBackground(gui, delta);
 
         // render contents
-        super.extractRenderState(gui, mouseX, mouseY, delta);
+        super.extractRenderState(gui);
 
         // render overlays
         this.renderOverlays(gui, mouseX, mouseY, delta);
@@ -114,7 +123,7 @@ public abstract class AbstractPanelScreen extends Screen {
             pose.pushMatrix();
 //            pose.translate(0f, 0f, 500f);
             gui.nextStratum();
-            contextMenu.extractRenderState(gui, mouseX, mouseY, delta);
+            contextMenu.extractRenderState(gui);
             pose.popMatrix();
         }
 

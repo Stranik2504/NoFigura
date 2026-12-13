@@ -20,7 +20,7 @@ public class GuiOverlayMixin {
         method = "extractRenderState(Lnet/minecraft/client/DeltaTracker;ZZ)V",
         at = @At(
             value = "INVOKE",
-            target = "Lnet/minecraft/client/gui/Hud;extractRenderState(Lnet/minecraft/client/gui/GuiGraphicsExtractor;Lnet/minecraft/client/DeltaTracker;)V",
+            target = "Lnet/minecraft/client/gui/Hud;extractRenderState(Lnet/minecraft/client/gui/GuiGraphicsExtractor;)V",
             shift = At.Shift.AFTER
         )
     )

@@ -1,7 +1,8 @@
 package org.figuramc.figura.model.rendering.nodeRenderer;
 
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.renderer.pipeline.RenderPipelines;
+import net.minecraft.client.renderer.pipeline.variant.TextRenderPipelineVariant;
 import net.minecraft.client.renderer.feature.FeatureFrameContext;
 import net.minecraft.client.renderer.feature.FeatureRendererType;
 import net.minecraft.client.renderer.feature.RenderTypeFeatureRenderer;
@@ -62,8 +63,9 @@ public class FiguraFeatureRenderer extends RenderTypeFeatureRenderer<FiguraSubmi
     }
 
     private static FiguraSubmission.Pass passOf(RenderType type) {
-        var pipeline = type.pipeline();
-        if (pipeline == RenderPipelines.TEXT_SEE_THROUGH || pipeline == RenderPipelines.TEXT_GRAYSCALE_SEE_THROUGH)
+        var pipeline = type.nonOitPipeline;
+        if (pipeline == RenderPipelines.text(new RenderPipelines.TextParameters(TextRenderPipelineVariant.WORLD_SEE_THROUGH, null))
+                || pipeline == RenderPipelines.text(new RenderPipelines.TextParameters(TextRenderPipelineVariant.WORLD_GRAYSCALE_SEE_THROUGH, null)))
             return FiguraSubmission.Pass.SEE_THROUGH;
 
         if (type.forceSolidModelPhase() || !type.hasBlending())

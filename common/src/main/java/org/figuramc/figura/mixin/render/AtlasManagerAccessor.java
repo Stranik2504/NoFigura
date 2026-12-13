@@ -1,11 +1,13 @@
 package org.figuramc.figura.mixin.render;
 
 import net.minecraft.client.resources.model.sprite.AtlasManager;
+import net.minecraft.resources.Identifier;
 import org.spongepowered.asm.mixin.Intrinsic;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.gen.Accessor;
 
 import java.util.List;
+import java.util.Map;
 
 @Mixin(AtlasManager.class)
 public interface AtlasManagerAccessor {
@@ -14,4 +16,8 @@ public interface AtlasManagerAccessor {
     static List<AtlasManager.AtlasConfig> getVanillaAtlases() {
         throw new AssertionError();
     }
+
+    @Intrinsic
+    @Accessor("atlasByTexture")
+    Map<Identifier, AtlasManager.AtlasEntry> figura$getAtlasByTexture();
 }

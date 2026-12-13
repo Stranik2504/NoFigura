@@ -78,6 +78,10 @@ public class StatusWidget implements FiguraWidget, FiguraTickable, GuiEventListe
     }
 
     @Override
+    public void extractRenderState(GuiGraphicsExtractor gui) {
+        extractRenderState(gui, gui.mouseX(), gui.mouseY(), gui.partialTicks());
+    }
+
     public void extractRenderState(GuiGraphicsExtractor gui, int mouseX, int mouseY, float delta) {
         if (!isVisible()) return;
 
