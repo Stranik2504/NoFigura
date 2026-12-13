@@ -6,6 +6,7 @@ import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
+import net.minecraft.client.gui.narration.NarrationTrigger;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.TextColor;
@@ -47,11 +48,11 @@ public class TextField extends AbstractContainerElement {
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor gui, int mouseX, int mouseY, float delta) {
+    public void extractRenderState(GuiGraphicsExtractor gui) {
         if (!isVisible()) return;
 
         // render background
-        UIHelper.blitSliced(gui, getX(), getY(), getWidth(), getHeight(), !isEnabled() ? 0f : this.isMouseOver(mouseX, mouseY) ? 32f : 16f, 0f, 16, 16, 48, 16, BACKGROUND);
+        UIHelper.blitSliced(gui, getX(), getY(), getWidth(), getHeight(), !isEnabled() ? 0f : this.isMouseOver(gui.mouseX(), gui.mouseY()) ? 32f : 16f, 0f, 16, 16, 48, 16, BACKGROUND);
 
         // render outline
         if (isFocused())
@@ -62,7 +63,7 @@ public class TextField extends AbstractContainerElement {
             renderHint(gui);
 
         // children
-        super.extractRenderState(gui, mouseX, mouseY, delta);
+        super.extractRenderState(gui);
     }
 
     protected void renderHint(GuiGraphicsExtractor gui) {
@@ -82,8 +83,8 @@ public class TextField extends AbstractContainerElement {
             return false;
 
         // hacky
-        mouseX = Mth.clamp(mouseX, field.getX(), field.getX() + field.getWidth() - 1);
-        mouseY = Mth.clamp(mouseY, field.getY(), field.getY() + field.getHeight() - 1);
+        mouseX = Math.clamp(mouseX, field.getX(), field.getX() + field.getWidth() - 1);
+        mouseY = Math.clamp(mouseY, field.getY(), field.getY() + field.getHeight() - 1);
 
         return super.mouseClicked(new MouseButtonEvent(mouseX, mouseY, mouseButtonEvent.buttonInfo()), bl);
     }
@@ -123,8 +124,8 @@ public class TextField extends AbstractContainerElement {
     }
 
     @Override
-    public NarrationPriority narrationPriority() {
-        return field.narrationPriority();
+    public NarrationPriority narrationPriority(NarrationTrigger narrationTrigger) {
+        return field.narrationPriority(narrationTrigger);
     }
 
     @Override

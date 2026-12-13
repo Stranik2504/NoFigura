@@ -7,8 +7,9 @@ import com.mojang.renderpearl.api.commands.CommandEncoder;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.renderpearl.api.textures.GpuTexture;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.texture.AbstractTexture;
 import net.minecraft.client.renderer.texture.TextureAtlas;
+import net.minecraft.client.renderer.texture.TextureResources;
+import net.minecraft.client.resources.model.sprite.AtlasManager;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.resources.Resource;
 import org.figuramc.figura.avatar.Avatar;
@@ -17,6 +18,7 @@ import org.figuramc.figura.lua.LuaWhitelist;
 import org.figuramc.figura.lua.docs.LuaMethodDoc;
 import org.figuramc.figura.lua.docs.LuaMethodOverload;
 import org.figuramc.figura.lua.docs.LuaTypeDoc;
+import org.figuramc.figura.mixin.render.AtlasManagerAccessor;
 import org.figuramc.figura.mixin.render.MissingTextureAtlasSpriteAccessor;
 import org.figuramc.figura.mixin.render.TextureAtlasAccessor;
 import org.figuramc.figura.model.rendering.texture.FiguraTexture;
@@ -156,30 +158,41 @@ public class TextureAPI {
         Identifier resourceLocation = LuaUtils.parsePath(path);
         // is there a way to check if an atlas exists without getAtlas? cause that is the only thing that will cause an error, and try catch blocks can be pricy
         try {
-            AbstractTexture atlas = Minecraft.getInstance().getTextureManager().getTexture(resourceLocation);
-            if (!(atlas instanceof TextureAtlas))
+            AtlasManager.AtlasEntry atlasEntry = ((AtlasManagerAccessor) Minecraft.getInstance().getAtlasManager()).figura$getAtlasByTexture().get(resourceLocation);
+            if (atlasEntry == null)
                 throw new LuaError("Resource is not a texture atlas: " + resourceLocation);
 
-            GpuTexture atlasGpuTexture = atlas.getTexture();
+            TextureAtlas atlas = atlasEntry.atlas();
+            TextureResources atlasResources = atlas.getTexture();
+            if (atlasResources == null)
+                throw new LuaError("Texture atlas has not been uploaded: " + resourceLocation);
+
+            GpuTexture atlasGpuTexture = atlasResources.texture();
             TextureAtlasAccessor atlasAccessor = (TextureAtlasAccessor) atlas;
-            NativeImage nativeImage = new NativeImage(atlasAccessor.figura$getWidth(), atlasAccessor.figura$getHeight(), false);
             int width = atlasAccessor.figura$getWidth();
             int height = atlasAccessor.figura$getHeight();
+            NativeImage nativeImage = new NativeImage(width, height, false);
+            FiguraTexture registered = register(name, nativeImage, false);
 
             CommandEncoder encoder = RenderSystem.getDevice().createCommandEncoder();
             GpuBuffer gpuBuffer = RenderSystem.getDevice().createBuffer(() -> "Atlas Read Buffer", 9, (long) width * height * atlasGpuTexture.getFormat().blockSize());
-            encoder.copyTextureToBuffer(atlasGpuTexture, gpuBuffer, 0, () -> {
+            encoder.copyTextureToBuffer(atlasGpuTexture, gpuBuffer, 0, 0);
+            RenderSystem.queueFencedTask(() -> {
                 try (GpuBufferSlice.MappedView readView = gpuBuffer.map(true, false)) {
-                    for (int k = 0; k < height; k++) {
-                        for (int l = 0; l < width; l++) {
-                            int m = readView.data().getInt((l + k * width) * atlasGpuTexture.getFormat().blockSize());
-                            nativeImage.setPixelABGR(l, height - k - 1, m | 0xFF000000);
+                    if (registered == null || !registered.isClosed()) {
+                        for (int k = 0; k < height; k++) {
+                            for (int l = 0; l < width; l++) {
+                                int m = readView.data().getInt((l + k * width) * atlasGpuTexture.getFormat().blockSize());
+                                nativeImage.setPixelABGR(l, height - k - 1, m | 0xFF000000);
+                            }
                         }
+                        if (registered != null)
+                            registered.update();
                     }
                 }
                 gpuBuffer.close();
-            }, 0);
-            return register(name, nativeImage, false);
+            });
+            return registered;
         } catch (Exception ignored) {}
         try {
             Optional<Resource> resource = Minecraft.getInstance().getResourceManager().getResource(resourceLocation);

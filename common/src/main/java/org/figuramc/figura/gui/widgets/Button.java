@@ -5,7 +5,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.input.MouseButtonEvent;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.TextColor;
 import net.minecraft.resources.Identifier;
@@ -55,9 +55,13 @@ public class Button extends net.minecraft.client.gui.components.Button implement
     }
 
     @Override
-    public void extractContents(GuiGraphicsExtractor gui, int mouseX, int mouseY, float delta) {
+    public void extractContents(GuiGraphicsExtractor gui) {
         if (!this.isVisible())
             return;
+
+        int mouseX = gui.mouseX();
+        int mouseY = gui.mouseY();
+        float delta = gui.partialTicks();
 
         // update hovered
         this.setHovered(this.isMouseOver(mouseX, mouseY));
@@ -76,7 +80,7 @@ public class Button extends net.minecraft.client.gui.components.Button implement
 
     @Override
     public boolean mouseClicked(MouseButtonEvent mouseButtonEvent, boolean bl) {
-        return this.isHoveredOrFocused() && this.isMouseOver(mouseButtonEvent.x(), mouseButtonEvent.y()) && super.mouseClicked(mouseButtonEvent, bl);
+        return (this.isHovered() || this.isFocused()) && this.isMouseOver(mouseButtonEvent.x(), mouseButtonEvent.y()) && super.mouseClicked(mouseButtonEvent, bl);
     }
 
     @Override
@@ -100,7 +104,7 @@ public class Button extends net.minecraft.client.gui.components.Button implement
         UIHelper.enableBlend();
 
         int size = this.regionSize;
-        gui.blit(RenderPipelines.GUI_TEXTURED, this.texture, this.getX() + this.getWidth() / 2 - size / 2, this.getY() + this.getHeight() / 2 - size / 2, u, v, size, size, this.textureWidth, this.textureHeight);
+        gui.blit(GuiPipeline.TEXTURED, this.texture, this.getX() + this.getWidth() / 2 - size / 2, this.getY() + this.getHeight() / 2 - size / 2, u, v, size, size, this.textureWidth, this.textureHeight);
     }
 
     protected void renderText(GuiGraphicsExtractor gui, float delta) {
@@ -117,7 +121,7 @@ public class Button extends net.minecraft.client.gui.components.Button implement
     protected int getU() {
         if (!this.isActive())
             return 0;
-        else if (this.isHoveredOrFocused())
+        else if (this.isHighlighted())
             return 2;
         else
             return 1;

@@ -22,7 +22,7 @@ public abstract class GeckolibGeoArmorRendererMixin<T extends Item & GeoItem> im
     @Unique
     private Avatar figura$avatar;
 
-    @Inject(method = "captureDefaultRenderState*", at = @At(value = "HEAD"))
+    @Inject(method = "captureDefaultRenderState(Lnet/minecraft/world/item/Item;Lcom/geckolib/renderer/GeoArmorRenderer$RenderData;Lnet/minecraft/client/renderer/entity/state/HumanoidRenderState;F)V", at = @At(value = "HEAD"))
     private <R extends HumanoidRenderState & GeoRenderState> void figura$prepAvatar(T animatable, GeoArmorRenderer.RenderData renderData, R renderState, float partialTick, CallbackInfo ci){
         Entity entity = renderData.entity();
         figura$avatar = AvatarManager.getAvatar(entity);

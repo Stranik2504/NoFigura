@@ -1,8 +1,9 @@
 package org.figuramc.figura.mixin.gui;
 
+import net.minecraft.client.gui.components.debug.DebugScreenEntry;
 import net.minecraft.client.gui.components.debug.DebugScreenEntryList;
 import net.minecraft.client.gui.components.debug.DebugScreenEntryStatus;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
 import org.figuramc.figura.FiguraMod;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
@@ -18,7 +19,7 @@ import java.util.Map;
 public class DebugScreenEntryListMixin {
     @Final
     @Shadow
-    private Map<Identifier, DebugScreenEntryStatus> allStatuses;
+    private Map<ResourceKey<DebugScreenEntry>, DebugScreenEntryStatus> allStatuses;
 
     @Unique
     private void setFullDebugStatuses() {

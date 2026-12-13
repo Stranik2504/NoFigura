@@ -41,7 +41,7 @@ public abstract class AbstractConfigElement extends AbstractContainerElement {
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor gui, int mouseX, int mouseY, float delta) {
+    public void extractRenderState(GuiGraphicsExtractor gui) {
         if (!this.isVisible()) return;
 
         // vars
@@ -49,14 +49,14 @@ public abstract class AbstractConfigElement extends AbstractContainerElement {
         int textY = getY() + getHeight() / 2 - font.lineHeight / 2;
 
         // hovered arrow
-        setHovered(isMouseOver(mouseX, mouseY));
+        setHovered(isMouseOver(gui.mouseX(), gui.mouseY()));
         if (isHovered()) gui.text(font, HOVERED_ARROW, (int) (getX() + 8 - font.width(HOVERED_ARROW) / 2f), textY, UIHelper.adjustColor(0xFFFFFF));
 
         // render name
         renderTitle(gui, font, textY);
 
         // render children
-        super.extractRenderState(gui, mouseX, mouseY, delta);
+        super.extractRenderState(gui);
     }
 
     public void renderTitle(GuiGraphicsExtractor gui, Font font, int y) {

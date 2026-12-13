@@ -8,6 +8,7 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.renderpearl.api.textures.*;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.render.GuiRenderer;
 import net.minecraft.client.gui.render.TextureSetup;
 import net.minecraft.client.gui.render.pip.PictureInPictureRenderer;
@@ -86,7 +87,7 @@ public class FiguraHudRenderer extends PictureInPictureRenderer<FiguraHudRenderS
                 frame;
                 RenderPass pass = RenderSystem.getDevice()
                         .createCommandEncoder()
-                        .createRenderPass(() -> "FiguraHud", textureView, Optional.empty(), depthTextureView, OptionalDouble.empty())
+                        .createRenderPass(() -> "FiguraHud", RenderPassLayouts.COLOR_DEPTH, textureView, Optional.empty(), depthTextureView, OptionalDouble.empty())
         ) {
             lighting.setupFor(Lighting.Entry.ITEMS_FLAT);
             RenderSystem.bindDefaultUniforms(pass);
@@ -122,7 +123,7 @@ public class FiguraHudRenderer extends PictureInPictureRenderer<FiguraHudRenderS
         GpuSampler sampler = RenderSystem.getSamplerCache().getClampToEdge(FilterMode.NEAREST);
         guiRenderState.addBlitToCurrentLayer(
                 new BlitRenderState(
-                        RenderPipelines.GUI_TEXTURED_PREMULTIPLIED_ALPHA,
+                        GuiPipeline.TEXTURED_PREMULTIPLIED_ALPHA,
                         TextureSetup.singleTexture(textureView, sampler),
                         state.pose(),
                         state.x0(), state.y0(), state.x1(), state.y1(),

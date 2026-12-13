@@ -1,12 +1,13 @@
 package org.figuramc.figura.gui.widgets;
 
-import net.minecraft.client.Minecraft;
+import net.minecraft.client.core.registries.ClientRegistries;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.particle.SpriteSet;
 import net.minecraft.core.particles.ParticleType;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.util.Mth;
-import org.figuramc.figura.ducks.ParticleEngineAccessor;
 import org.figuramc.figura.mixin.particle.ParticleResourcesAccessor;
 import org.figuramc.figura.utils.ui.UIHelper;
 
@@ -43,9 +44,11 @@ public class ParticleWidget implements FiguraWidget, FiguraTickable, FiguraRemov
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor gui, int mouseX, int mouseY, float delta) {
+    public void extractRenderState(GuiGraphicsExtractor gui) {
         if (!visible || removed)
             return;
+
+        float delta = gui.partialTicks();
 
         float size = Mth.lerp(delta, lastSize, this.size);
         float y = Mth.lerp(delta, lastY, this.y);
@@ -53,8 +56,10 @@ public class ParticleWidget implements FiguraWidget, FiguraTickable, FiguraRemov
     }
 
     private static SpriteSet getParticle(ParticleType<?> particleType) {
-        return ((ParticleResourcesAccessor)((ParticleEngineAccessor) Minecraft.getInstance().particleEngine)
-                .figura$getParticleResources()).figura$getSpriteSets().get(BuiltInRegistries.PARTICLE_TYPE.getKey(particleType));
+        Identifier id = BuiltInRegistries.PARTICLE_TYPE.getKey(particleType);
+        if (id == null)
+            return null;
+        return ParticleResourcesAccessor.figura$getSpriteSets().get(ResourceKey.create(ClientRegistries.PARTICLE_PROVIDER, id));
     }
 
     @Override

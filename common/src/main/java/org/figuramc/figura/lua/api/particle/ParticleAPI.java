@@ -4,8 +4,12 @@ import com.mojang.brigadier.StringReader;
 import com.mojang.datafixers.util.Pair;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.particle.Particle;
+import net.minecraft.commands.ParseContext;
 import net.minecraft.commands.arguments.ParticleArgument;
+import net.minecraft.commands.arguments.ValidationWrapper;
 import net.minecraft.core.particles.ParticleOptions;
+import net.minecraft.server.permissions.PermissionSet;
+import net.minecraft.world.level.Level;
 import org.figuramc.figura.avatar.Avatar;
 import org.figuramc.figura.ducks.ParticleEngineAccessor;
 import org.figuramc.figura.lua.LuaNotNil;
@@ -46,7 +50,9 @@ public class ParticleAPI {
                     .normalizeOptions()
                     .convertLegacy()
                     .getId();
-            ParticleOptions options = ParticleArgument.readParticle(new StringReader(id), WorldAPI.getCurrentWorld().registryAccess());
+            Level level = WorldAPI.getCurrentWorld();
+            ParseContext context = new ParseContext.Simple(PermissionSet.NO_PERMISSIONS, level.registryAccess(), level.enabledFeatures(), ValidationWrapper.Provider.IMMEDIATE);
+            ParticleOptions options = ParticleArgument.INSTANCE.parse(new StringReader(id), context);
             Particle p = getParticleEngine().figura$makeParticle(options, x, y, z, w, t, h);
             if (p == null) throw new LuaError("Could not parse particle \"" + id + "\"");
             return new LuaParticle(id, p, owner);
@@ -119,7 +125,9 @@ public class ParticleAPI {
                     .normalizeOptions()
                     .convertLegacy()
                     .getId();
-            ParticleOptions options = ParticleArgument.readParticle(new StringReader(id), WorldAPI.getCurrentWorld().registryAccess());
+            Level level = WorldAPI.getCurrentWorld();
+            ParseContext context = new ParseContext.Simple(PermissionSet.NO_PERMISSIONS, level.registryAccess(), level.enabledFeatures(), ValidationWrapper.Provider.IMMEDIATE);
+            ParticleOptions options = ParticleArgument.INSTANCE.parse(new StringReader(id), context);
             return getParticleEngine().figura$makeParticle(options, 0, 0, 0, 0, 0, 0) != null;
         } catch (Exception ignored) {
             return false;

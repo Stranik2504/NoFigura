@@ -1,15 +1,15 @@
 package org.figuramc.figura.model.rendering.texture;
 
-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
-import com.mojang.renderpearl.api.device.GpuDevice;
+import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.renderpearl.api.pipeline.ShaderType;
 import com.mojang.renderpearl.api.textures.FilterMode;
-import com.mojang.renderpearl.api.vertex.VertexFormat;
+import com.mojang.renderpearl.api.textures.GpuSampler;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.renderer.pipeline.RenderPipelines;
+import net.minecraft.client.renderer.pipeline.variant.EntityRenderPipelineVariant;
 import net.minecraft.client.renderer.rendertype.*;
-import net.minecraft.client.renderer.texture.AbstractTexture;
+import net.minecraft.client.renderer.texture.TextureHandle;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.Util;
 import org.figuramc.figura.utils.FiguraIdentifier;
@@ -77,13 +77,12 @@ public enum FiguraRenderTypes {
         private static final BiFunction<Identifier, Boolean, RenderType> CUTOUT_EMISSIVE_SOLID = Util.memoize(
                 (texture, affectsOutline) ->
                         RenderType.create("figura_cutout_emissive_solid",
-                                RenderSetup.builder(RenderPipelines.BEACON_BEAM_TRANSLUCENT)
+                                RenderSetup.builder(stage -> RenderPipelines.beaconBeam(new RenderPipelines.BeaconBeamParameters(true, stage)))
                                         .withTexture("Sampler0", texture)
                                         .affectsCrumbling()
                                         .sortOnUpload()
                                         .useOverlay()
                                         .setOutline(affectsOutline ? RenderSetup.OutlineProperty.AFFECTS_OUTLINE : RenderSetup.OutlineProperty.NONE)
-                                        .setOitPipelines(RenderPipelines.OIT_BEACON_BEAM)
                                         .createRenderSetup()
                         )
         );
@@ -92,7 +91,7 @@ public enum FiguraRenderTypes {
         public static final Function<Identifier, RenderType> TEXTURED_PORTAL = Util.memoize(
                 texture -> RenderType.create(
                         "figura_textured_portal",
-                        RenderSetup.builder(RenderPipelines.END_GATEWAY)
+                        RenderSetup.nonOitBuilder(RenderPipelines.endPortal(new RenderPipelines.EndPortalParameters(true, false)))
                                 .withTexture("Sampler0", texture)
                                 .withTexture("Sampler1", texture)
                                 .setOutline(RenderSetup.OutlineProperty.NONE)
@@ -103,20 +102,19 @@ public enum FiguraRenderTypes {
         public static final Function<Identifier, RenderType> BLURRY = Util.memoize(
                 texture -> RenderType.create(
                         "figura_blurry",
-                        RenderSetup.builder(RenderPipelines.ENTITY_TRANSLUCENT)
+                        RenderSetup.builder(stage -> RenderPipelines.entity(new RenderPipelines.EntityParameters(EntityRenderPipelineVariant.TRANSLUCENT, stage)))
                                 .affectsCrumbling()
                                 .sortOnUpload()
                                 .useLightmap()
                                 .useOverlay()
                                 .withTexture("Sampler0", texture, () -> {
-                                    GpuDevice device = RenderSystem.getDevice();
-                                    AbstractTexture abstractTexture = Minecraft.getInstance().getTextureManager().getTexture(texture);
-                                    // basically copy it the sampler the texture set to linear to blur it
-                                    return device.createSampler(abstractTexture.getSampler().getAddressModeU(), abstractTexture.getSampler().getAddressModeV(),
-                                            FilterMode.LINEAR, FilterMode.LINEAR, abstractTexture.getSampler().getMaxAnisotropy(), abstractTexture.getSampler().getMaxLod());
+                                    TextureHandle textureHandle = Minecraft.getInstance().getTextureManager().getTexture(texture);
+                                    GpuSampler src = textureHandle.sampler();
+                                    // Copy address modes with linear filtering via SamplerCache to avoid leaking samplers per frame
+                                    return RenderSystem.getSamplerCache().getSampler(src.getAddressModeU(), src.getAddressModeV(),
+                                            FilterMode.LINEAR, FilterMode.LINEAR, false);
                                 })
                                 .setOutline(RenderSetup.OutlineProperty.AFFECTS_OUTLINE)
-                                .setOitPipelines(RenderPipelines.OIT_ENTITY)
                                 .createRenderSetup()
                 )
         );
@@ -124,7 +122,7 @@ public enum FiguraRenderTypes {
         public static final Function<Identifier, RenderType> TEXTURED_GLINT = Util.memoize(
                 texture -> RenderType.create(
                         "figura_textured_glint_direct",
-                        RenderSetup.builder(RenderPipelines.GLINT)
+                        RenderSetup.nonOitBuilder(RenderPipelines.GLINT)
                                 .withTexture("Sampler0", texture)
                                 .setTextureTransform(TextureTransform.ENTITY_GLINT_TEXTURING)
                                 .withForcedSolidModelPhase()
@@ -137,7 +135,7 @@ public enum FiguraRenderTypes {
         public static final RenderPipeline FIGURA_SOLID = buildFiguraSolid();
 
         private static RenderPipeline buildFiguraSolid() {
-            RenderPipeline base = RenderPipelines.ENTITY_SOLID;
+            RenderPipeline base = RenderPipelines.entity(new RenderPipelines.EntityParameters(EntityRenderPipelineVariant.SOLID, null));
 
             RenderPipeline.Builder builder = RenderPipeline.builder()
                     .withLocation(FiguraIdentifier.of("pipeline/solid"))
@@ -157,15 +155,25 @@ public enum FiguraRenderTypes {
                     builder = builder.withVertexShader(shader.getValue());
             }
 
-            var j = 0;
-
-            for (var color : base.getColorTargetStates()) {
-                builder = builder.withColorTargetState(j, color);
-                j++;
+            var colorTargets = base.getColorTargetStates();
+            for (int i = 0; i < colorTargets.size(); i++) {
+                var color = colorTargets.get(i);
+                if (color != null)
+                    builder = builder.withColorTargetState(i, color);
+                else
+                    builder = builder.withUnusedColorTargetState(i);
             }
 
             for (var define : base.getShaderDefines().values().entrySet()) {
-                builder = builder.withShaderDefine(define.getKey(), Integer.parseInt(define.getValue()));
+                String value = define.getValue();
+                if (value.indexOf('.') >= 0 || value.indexOf('e') >= 0 || value.indexOf('E') >= 0)
+                    builder = builder.withShaderDefine(define.getKey(), Float.parseFloat(value));
+                else
+                    builder = builder.withShaderDefine(define.getKey(), Integer.parseInt(value));
+            }
+
+            for (String flag : base.getShaderDefines().flags()) {
+                builder = builder.withShaderDefine(flag);
             }
 
             for (var layoutGroup : base.getBindGroupLayouts()) {

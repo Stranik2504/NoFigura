@@ -1,12 +1,13 @@
 package org.figuramc.figura.utils;
 
+import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.renderpearl.api.pipeline.CompareOp;
 import com.mojang.renderpearl.api.pipeline.DepthStencilState;
-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
 import com.mojang.renderpearl.api.pipeline.ShaderType;
 
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicInteger;
 
 /**
   * Pipeline helpers for HUD overlay draws that must not be occluded by the HUD
@@ -17,6 +18,7 @@ public final class HudRenderPipelines {
 
     private static final Map<RenderPipeline, RenderPipeline> NO_DEPTH_CACHE = new ConcurrentHashMap<>();
     private static final Map<RenderPipeline, RenderPipeline> NO_CULL_CACHE = new ConcurrentHashMap<>();
+    private static final AtomicInteger NEXT_ID = new AtomicInteger();
 
     private HudRenderPipelines() {
     }
@@ -48,7 +50,7 @@ public final class HudRenderPipelines {
 
     private static RenderPipeline create(RenderPipeline base, boolean disableDepth) {
         RenderPipeline.Builder builder = RenderPipeline.builder()
-            .withLocation("figura/hud_" + (disableDepth ? "no_depth_" : "no_cull_") + base.getSortKey())
+            .withLocation("figura/hud_" + (disableDepth ? "no_depth_" : "no_cull_") + NEXT_ID.getAndIncrement())
             .withPolygonMode(base.getPolygonMode())
             .withCull(false)
             .withPushConstantSize(base.pushConstantSize())
@@ -81,8 +83,13 @@ public final class HudRenderPipelines {
 
         var colorTargets = base.getColorTargetStates();
 
-        for (int i = 0; i < colorTargets.size(); i++)
-            builder.withColorTargetState(i, colorTargets.get(i));
+        for (int i = 0; i < colorTargets.size(); i++) {
+            var color = colorTargets.get(i);
+            if (color != null)
+                builder.withColorTargetState(i, color);
+            else
+                builder.withUnusedColorTargetState(i);
+        }
 
         for (var layout : base.getBindGroupLayouts())
             builder.withBindGroupLayout(layout);

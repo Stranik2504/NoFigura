@@ -2,9 +2,10 @@ package org.figuramc.figura;
 
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.components.debug.DebugScreenEntry;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.Style;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.entity.Entity;
 import org.figuramc.figura.avatar.Avatar;
 import org.figuramc.figura.avatar.AvatarManager;
@@ -20,7 +21,6 @@ import org.figuramc.figura.entries.EntryPointManager;
 import org.figuramc.figura.font.Emojis;
 import org.figuramc.figura.lua.FiguraLuaPrinter;
 import org.figuramc.figura.lua.docs.FiguraDocsManager;
-import org.figuramc.figura.mixin.gui.DebugScreenEntriesAccessor;
 import org.figuramc.figura.mixin.MinecraftAccessor;
 import org.figuramc.figura.gui.widgets.DebugEntryFigura;
 import org.figuramc.figura.permissions.PermissionManager;
@@ -50,7 +50,7 @@ public class FiguraMod {
     public static boolean parseMessages = true;
     public static boolean processingKeybind;
     public static KeyMapping.Category FIGURA_KEY_CATEGORY = new KeyMapping.Category(FiguraIdentifier.of("keys"));
-    public static Identifier FIGURA_DEBUG_KEY = FiguraIdentifier.of("figura_debug_info");
+    public static ResourceKey<DebugScreenEntry> FIGURA_DEBUG_KEY = DebugEntryFigura.KEY;
 
     /* For some reason, the mod menu entrypoint (or something) is able to call this before the Config
     class can initialize, meaning Configs.DEBUG_MODE can be null when this is called.... Weird */
@@ -67,7 +67,6 @@ public class FiguraMod {
         CacheAvatarLoader.init();
         FiguraDocsManager.init();
         FiguraRuntimeResources.init();
-        DebugScreenEntriesAccessor.figura$invokeRegister(FIGURA_DEBUG_KEY, new DebugEntryFigura());
 
         GeckoLibCompat.init();
         SimpleVCCompat.init();

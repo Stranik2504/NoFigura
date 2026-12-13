@@ -1,11 +1,12 @@
 package org.figuramc.figura.utils;
 
-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
+import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.renderpearl.api.pipeline.ShaderType;
 import org.figuramc.figura.compat.IrisCompat;
 
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicInteger;
 
 /**
   * Pipeline variants for fullbright world-avatar materials.
@@ -26,6 +27,7 @@ public final class WorldRenderPipelines {
 
     private static final Map<RenderPipeline, RenderPipeline> UNLIT_CACHE = new ConcurrentHashMap<>();
     private static final Map<RenderPipeline, RenderPipeline> FLAT_CACHE = new ConcurrentHashMap<>();
+    private static final AtomicInteger NEXT_ID = new AtomicInteger();
 
     private WorldRenderPipelines() {
     }
@@ -48,14 +50,19 @@ public final class WorldRenderPipelines {
             return null;
 
         boolean hasPerFace = false;
+        boolean hasEmissive = false;
+        boolean hasNoCardinal = false;
         for (String flag : base.getShaderDefines().flags()) {
             if ("PER_FACE_LIGHTING".equals(flag)) {
                 hasPerFace = true;
-                break;
+            } else if ("EMISSIVE".equals(flag)) {
+                hasEmissive = true;
+            } else if ("NO_CARDINAL_LIGHTING".equals(flag)) {
+                hasNoCardinal = true;
             }
         }
 
-        if (!hasPerFace)
+        if (unlit ? (!hasPerFace && hasEmissive && hasNoCardinal) : !hasPerFace)
             return base;
 
         Map<RenderPipeline, RenderPipeline> cache = unlit ? UNLIT_CACHE : FLAT_CACHE;
@@ -71,7 +78,7 @@ public final class WorldRenderPipelines {
 
     private static RenderPipeline create(RenderPipeline base, boolean unlit) {
         RenderPipeline.Builder builder = RenderPipeline.builder()
-                .withLocation((unlit ? "figura/fullbright_" : "figura/flat_lighting_") + base.getSortKey())
+                .withLocation((unlit ? "figura/fullbright_" : "figura/flat_lighting_") + NEXT_ID.getAndIncrement())
                 .withPolygonMode(base.getPolygonMode())
                 .withCull(base.isCull())
                 .withPushConstantSize(base.pushConstantSize())
@@ -107,8 +114,13 @@ public final class WorldRenderPipelines {
         }
 
         var colorTargets = base.getColorTargetStates();
-        for (int i = 0; i < colorTargets.size(); i++)
-            builder.withColorTargetState(i, colorTargets.get(i));
+        for (int i = 0; i < colorTargets.size(); i++) {
+            var color = colorTargets.get(i);
+            if (color != null)
+                builder.withColorTargetState(i, color);
+            else
+                builder.withUnusedColorTargetState(i);
+        }
 
         for (var layout : base.getBindGroupLayouts())
             builder.withBindGroupLayout(layout);

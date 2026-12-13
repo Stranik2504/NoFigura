@@ -24,7 +24,7 @@ public class CategoryPermPackElement extends AbstractPermPackElement {
     }
 
     @Override
-    public void extractContents(GuiGraphicsExtractor gui, int mouseX, int mouseY, float delta) {
+    public void extractContents(GuiGraphicsExtractor gui) {
         Matrix3x2fStack pose = gui.pose();
         int width = getWidth();
         int height = getHeight();
@@ -33,7 +33,7 @@ public class CategoryPermPackElement extends AbstractPermPackElement {
         pose.translate(getX() + width / 2f, getY() + height / 2f);
         pose.scale(scale, scale);
 
-        animate(delta, this.isMouseOver(mouseX, mouseY) || this.isFocused());
+        animate(gui.partialTicks(), this.isMouseOver(gui.mouseX(), gui.mouseY()) || this.isFocused());
 
         // fix x, y
         int x = -width / 2;
